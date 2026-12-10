@@ -10,16 +10,15 @@ app_license = "mit"
 
 required_apps = ["erpnext"]
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "tvox_dev",
-# 		"logo": "/assets/tvox_dev/logo.png",
-# 		"title": "Tvox Dev",
-# 		"route": "/tvox_dev",
-# 		"has_permission": "tvox_dev.api.permission.has_app_permission"
-# 	}
-# ]
+# Shown on the apps screen. The route opens the public Tvox workspace.
+add_to_apps_screen = [
+	{
+		"name": "tvox_dev",
+		"logo": "/assets/tvox_dev/images/tvox.svg",
+		"title": "Tvox",
+		"route": "/app/tvox",
+	}
+]
 
 # Includes in <head>
 # ------------------
