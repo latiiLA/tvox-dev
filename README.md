@@ -1,6 +1,6 @@
-# tvox
+# tvox_dev
 
-Development bench for Frappe and ERPNext with the `tvox` custom app. This repository is the Frappe app. Frappe and ERPNext are cloned by bench; they are not stored in this repo.
+Development bench for Frappe and ERPNext with the `tvox_dev` custom app. This repository is the Frappe app. Frappe and ERPNext are cloned by bench; they are not stored in this repo.
 
 ## Version
 
@@ -23,42 +23,42 @@ PDFs use Chromium. Bench downloads it on its own; `bench setup-chrome` downloads
 | --- | --- | --- |
 | Frappe | https://github.com/frappe/frappe.git | `version-16` |
 | ERPNext | https://github.com/frappe/erpnext.git | `version-16` |
-| tvox | https://github.com/latiiLA/tvox-dev.git | `main` |
+| tvox_dev | https://github.com/latiiLA/tvox_dev.git | `main` |
 
-Those pins live in [`apps.json`](apps.json). `pyproject.toml` requires Python 3.14 and sets `tool.bench.frappe-dependencies` to Frappe `>=16.0.0,<17.0.0` and ERPNext `>=16.0.0,<17.0.0`, so a bench on any version-16 release (including 16.33) can install tvox. `tvox/hooks.py` sets `required_apps = ["erpnext"]`.
+Those pins live in [`apps.json`](apps.json). `pyproject.toml` requires Python 3.14 and sets `tool.bench.frappe-dependencies` to Frappe `>=16.0.0,<17.0.0` and ERPNext `>=16.0.0,<17.0.0`, so a bench on any version-16 release (including 16.33) can install tvox_dev. `tvox_dev/hooks.py` sets `required_apps = ["erpnext"]`.
 
 ## Layout
 
 The git root is the Frappe app, which is what `bench get-app` expects:
 
 ```text
-tvox-dev/
-  pyproject.toml          # project.name = "tvox"
-  apps.json               # frappe, erpnext, and tvox branch pins
+tvox_dev/
+  pyproject.toml          # project.name = "tvox_dev"
+  apps.json               # frappe, erpnext, and tvox_dev branch pins
   scripts/setup_bench.sh
-  tvox/
+  tvox_dev/
     hooks.py              # required_apps = ["erpnext"]
     modules.txt
     patches.txt
-    tvox/                 # module package
+    tvox_dev/                 # module package
 ```
 
-`bench get-app https://github.com/latiiLA/tvox-dev` clones the repo as `apps/tvox-dev`, reads `name = "tvox"` from `pyproject.toml`, and renames the folder to `apps/tvox`.
+`bench get-app https://github.com/latiiLA/tvox_dev.git` clones the repo into `apps/tvox_dev`. That directory name matches `project.name`, so bench installs the app as `tvox_dev`. If the git folder name ever differs, bench renames it to the name in `pyproject.toml`.
 
-## Add tvox to an existing version-16 bench
+## Add tvox_dev to an existing version-16 bench
 
 From the bench directory, with `<branch>` set to the branch you want (`main` after this is merged, or the working branch until then):
 
 ```bash
 cd ~/frappe-bench
-bench get-app https://github.com/latiiLA/tvox-dev.git --branch <branch>
+bench get-app https://github.com/latiiLA/tvox_dev.git --branch <branch>
 bench --site <site> install-app erpnext
-bench --site <site> install-app tvox
+bench --site <site> install-app tvox_dev
 ```
 
-ERPNext has to be on the site before tvox. `required_apps` is enforced by `install-app`. If that site already has ERPNext, the `install-app erpnext` command reports that and you continue with tvox.
+ERPNext has to be on the site before tvox_dev. `required_apps` is enforced by `install-app`. If that site already has ERPNext, the `install-app erpnext` command reports that and you continue with tvox_dev.
 
-`bench get-app --resolve-deps` looks up `tvox-dev/hooks.py` on GitHub (the repo name, not the Python package) and will not see `tvox/hooks.py`, so install ERPNext yourself as shown above.
+With the repository named `tvox_dev`, `bench get-app --resolve-deps` reads `tvox_dev/hooks.py` and finds `required_apps`. `install-app` still refuses to install `tvox_dev` until ERPNext is on the site, which is why the commands above install ERPNext first.
 
 ## WSL Ubuntu setup
 
@@ -106,8 +106,8 @@ bench --version
 Clone this repo and create the bench:
 
 ```bash
-git clone https://github.com/latiiLA/tvox-dev.git
-cd tvox-dev
+git clone https://github.com/latiiLA/tvox_dev.git
+cd tvox_dev
 cp .env.example .env
 ```
 
@@ -125,8 +125,8 @@ The script reads the branches from `apps.json`, then:
 3. Runs `bench init --frappe-branch version-16` into `~/frappe-bench` (override with `BENCH_PATH`).
 4. Checks that the bench virtualenv's pip is 25.3 or newer.
 5. Runs `bench get-app` for ERPNext `version-16` and for this repo.
-6. Creates the site from `SITE_NAME` (the prompt suggests `tvox.localhost` only when you are at a terminal).
-7. Installs ERPNext, then tvox, and turns on `developer_mode`.
+6. Creates the site from `SITE_NAME` (the prompt suggests `tvox_dev.localhost` only when you are at a terminal).
+7. Installs ERPNext, then tvox_dev, and turns on `developer_mode`.
 
 Re-running the script skips a bench, app, site, or `install-app` that is already in place. It refuses to reuse a bench whose Frappe checkout is not `version-16`. Point `BENCH_PATH` at a new directory in that case.
 
@@ -152,20 +152,20 @@ bench init \
 cd ~/frappe-bench
 bench set-config -g developer_mode 1
 bench get-app https://github.com/frappe/erpnext.git --branch version-16
-bench get-app https://github.com/latiiLA/tvox-dev.git --branch main
-bench new-site tvox.localhost \
+bench get-app https://github.com/latiiLA/tvox_dev.git --branch main
+bench new-site tvox_dev.localhost \
   --db-root-password "$DB_ROOT_PASSWORD" \
   --admin-password "$ADMIN_PASSWORD"
-bench --site tvox.localhost install-app erpnext
-bench --site tvox.localhost install-app tvox
-bench --site tvox.localhost set-config developer_mode 1
-bench use tvox.localhost
+bench --site tvox_dev.localhost install-app erpnext
+bench --site tvox_dev.localhost install-app tvox_dev
+bench --site tvox_dev.localhost set-config developer_mode 1
+bench use tvox_dev.localhost
 bench build
 bench setup-chrome
 bench start
 ```
 
-`apps.json` also works with `bench init --apps_path` and with [frappe_docker](https://github.com/frappe/frappe_docker). Frappe itself is selected with `--frappe-branch` / `FRAPPE_BRANCH`, not by installing it a second time from the app list. For a Docker image build, pass an `apps.json` that contains only the ERPNext and tvox objects, and set:
+`apps.json` also works with `bench init --apps_path` and with [frappe_docker](https://github.com/frappe/frappe_docker). Frappe itself is selected with `--frappe-branch` / `FRAPPE_BRANCH`, not by installing it a second time from the app list. For a Docker image build, pass an `apps.json` that contains only the ERPNext and tvox_dev objects, and set:
 
 ```bash
 FRAPPE_PATH=https://github.com/frappe/frappe
@@ -178,12 +178,12 @@ jq 'map(select(.url | contains("github.com/frappe/frappe.git") | not))' apps.jso
 
 ## Where customizations go
 
-Change this repo, not the `frappe` or `erpnext` checkouts inside the bench. After `get-app`, the bench copy is `~/frappe-bench/apps/tvox`. Commit there (or in a clone of `latiiLA/tvox-dev`) and push. DocTypes you create in developer mode are exported into that app.
+Change this repo, not the `frappe` or `erpnext` checkouts inside the bench. After `get-app`, the bench copy is `~/frappe-bench/apps/tvox_dev`. Commit there (or in a clone of `latiiLA/tvox_dev`) and push. DocTypes you create in developer mode are exported into that app.
 
 To point the script at a branch other than `main`:
 
 ```bash
-TVOX_BRANCH=my-branch ./scripts/setup_bench.sh
+TVOX_DEV_BRANCH=my-branch ./scripts/setup_bench.sh
 ```
 
 ## Troubleshooting
@@ -258,7 +258,7 @@ redis-cli -p 11000 ping
 - `yarn --version` must be classic 1.22 or newer (`1.x`). Yarn Berry (2+) does not work. `npm install -g yarn@1`.
 - `python3.14 --version` or `uv python find 3.14` must be 3.14.x. `uv python install 3.14`.
 - The bench virtualenv's pip must be 25.3 or newer: `~/frappe-bench/env/bin/python -m pip --version`.
-- A blank desk with 404s for `/assets/...` means the build did not finish: `cd ~/frappe-bench && bench build && bench --site tvox.localhost clear-cache`.
+- A blank desk with 404s for `/assets/...` means the build did not finish: `cd ~/frappe-bench && bench build && bench --site tvox_dev.localhost clear-cache`.
 - `bench: command not found` means `~/.local/bin` is missing from `PATH`. Open a new terminal after `uv tool install frappe-bench`, or `export PATH="$HOME/.local/bin:$PATH"`.
 - `No such file or directory: 'uv'` during `bench init` means the uv binary is missing. Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh` and re-run. The script does this itself. If init stopped halfway, delete the incomplete directory (`rm -rf ~/frappe-bench`) when it has no `sites/*/site_config.json`, then run the script again.
 - PDF generation uses Chromium. `cd ~/frappe-bench && bench setup-chrome`.
@@ -280,22 +280,22 @@ If Windows cannot connect:
 3. See whether Windows already has something on port 8000. To move the bench, edit the `web:` line in `~/frappe-bench/Procfile` to `bench serve --port 8001` and set `"webserver_port": 8001` in `sites/common_site_config.json`.
 4. If you need a non-loopback bind, run `bench serve --host 0.0.0.0 --port 8000`.
 
-### install-app tvox
+### install-app tvox_dev
 
 `App erpnext is not installed` means the site does not have ERPNext yet:
 
 ```bash
 cd ~/frappe-bench
-bench --site tvox.localhost install-app erpnext
-bench --site tvox.localhost install-app tvox
+bench --site tvox_dev.localhost install-app erpnext
+bench --site tvox_dev.localhost install-app tvox_dev
 ```
 
-A failed `get-app` can leave `apps/tvox-dev` or a half-written `apps/tvox`. Remove that directory and fetch again:
+A failed `get-app` can leave `apps/tvox_dev` or a half-written `apps/tvox_dev`. Remove that directory and fetch again:
 
 ```bash
-rm -rf ~/frappe-bench/apps/tvox ~/frappe-bench/apps/tvox-dev
+rm -rf ~/frappe-bench/apps/tvox_dev
 cd ~/frappe-bench
-bench get-app --branch main https://github.com/latiiLA/tvox-dev.git
+bench get-app --branch main https://github.com/latiiLA/tvox_dev.git
 ```
 
 ## Developer mode
@@ -304,8 +304,8 @@ bench get-app --branch main https://github.com/latiiLA/tvox-dev.git
 
 ```bash
 cd ~/frappe-bench
-bench --site tvox.localhost list-apps
-python3 -c 'import json; print(json.load(open("sites/tvox.localhost/site_config.json")).get("developer_mode"))'
+bench --site tvox_dev.localhost list-apps
+python3 -c 'import json; print(json.load(open("sites/tvox_dev.localhost/site_config.json")).get("developer_mode"))'
 ```
 
-Replace `tvox.localhost` with your `SITE_NAME`.
+Replace `tvox_dev.localhost` with your `SITE_NAME`.

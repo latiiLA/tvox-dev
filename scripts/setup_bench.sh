@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create a development Frappe bench with Frappe, ERPNext, and tvox.
+# Create a development Frappe bench with Frappe, ERPNext, and tvox_dev.
 # Versions are read from apps.json (version-16).
 # Passwords and the site name come from the environment or a prompt, never from this file.
 # Prerequisite versions follow https://docs.frappe.io/framework/user/en/installation
@@ -103,7 +103,7 @@ load_app_pins() {
 		APPS_JSON="${APPS_JSON}" python3 - <<'PY'
 import json, os, shlex
 apps = json.load(open(os.environ["APPS_JSON"], encoding="utf-8"))
-wanted = ("frappe", "erpnext", "tvox-dev")
+wanted = ("frappe", "erpnext", "tvox_dev")
 found = {}
 for app in apps:
     url = app["url"]
@@ -119,7 +119,7 @@ if missing:
 mapping = {
     "frappe": ("FRAPPE_URL", "FRAPPE_BRANCH"),
     "erpnext": ("ERPNEXT_URL", "ERPNEXT_BRANCH"),
-    "tvox-dev": ("TVOX_URL", "TVOX_BRANCH"),
+    "tvox_dev": ("TVOX_DEV_URL", "TVOX_DEV_BRANCH"),
 }
 for name, (url_var, branch_var) in mapping.items():
     url, branch = found[name]
@@ -134,11 +134,11 @@ PY
 apply_pin_overrides() {
 	# Keep explicit environment values. load_app_pins sets the defaults from apps.json;
 	# re-apply anything the user exported before the script started.
-	if [[ -n "${TVOX_URL_OVERRIDE:-}" ]]; then
-		TVOX_URL="${TVOX_URL_OVERRIDE}"
+	if [[ -n "${TVOX_DEV_URL_OVERRIDE:-}" ]]; then
+		TVOX_DEV_URL="${TVOX_DEV_URL_OVERRIDE}"
 	fi
-	if [[ -n "${TVOX_BRANCH_OVERRIDE:-}" ]]; then
-		TVOX_BRANCH="${TVOX_BRANCH_OVERRIDE}"
+	if [[ -n "${TVOX_DEV_BRANCH_OVERRIDE:-}" ]]; then
+		TVOX_DEV_BRANCH="${TVOX_DEV_BRANCH_OVERRIDE}"
 	fi
 	if [[ -n "${FRAPPE_BRANCH_OVERRIDE:-}" ]]; then
 		FRAPPE_BRANCH="${FRAPPE_BRANCH_OVERRIDE}"
@@ -150,8 +150,8 @@ apply_pin_overrides() {
 
 capture_overrides() {
 	# Save caller-provided overrides before apps.json fills the same names.
-	TVOX_URL_OVERRIDE="${TVOX_URL:-}"
-	TVOX_BRANCH_OVERRIDE="${TVOX_BRANCH:-}"
+	TVOX_DEV_URL_OVERRIDE="${TVOX_DEV_URL:-}"
+	TVOX_DEV_BRANCH_OVERRIDE="${TVOX_DEV_BRANCH:-}"
 	FRAPPE_BRANCH_OVERRIDE="${FRAPPE_BRANCH:-}"
 	ERPNEXT_BRANCH_OVERRIDE="${ERPNEXT_BRANCH:-}"
 }
@@ -409,7 +409,7 @@ SQL
 	local cnf quoted
 	cnf="$(mktemp)"
 	chmod 600 "${cnf}"
-	# Quote for a MariaDB option file. The password is not written into the tvox repo.
+	# Quote for a MariaDB option file. The password is not written into the tvox_dev repo.
 	quoted="${DB_ROOT_PASSWORD//\\/\\\\}"
 	quoted="${quoted//\"/\\\"}"
 	cat >"${cnf}" <<EOF
@@ -635,7 +635,7 @@ enable_developer_mode() {
 }
 
 build_assets_if_needed() {
-	if [[ -e "${BENCH_PATH}/sites/assets/erpnext" && -e "${BENCH_PATH}/sites/assets/tvox" && -e "${BENCH_PATH}/sites/assets/frappe" ]]; then
+	if [[ -e "${BENCH_PATH}/sites/assets/erpnext" && -e "${BENCH_PATH}/sites/assets/tvox_dev" && -e "${BENCH_PATH}/sites/assets/frappe" ]]; then
 		log "Assets already built"
 		return
 	fi
@@ -656,7 +656,7 @@ main() {
 	BENCH_PATH="$(realpath -m "${BENCH_PATH}")"
 	case "${BENCH_PATH}" in
 		"${ROOT}" | "${ROOT}"/*)
-			die "BENCH_PATH (${BENCH_PATH}) is inside the tvox repo. Use a directory outside ${ROOT}, such as \${HOME}/frappe-bench."
+			die "BENCH_PATH (${BENCH_PATH}) is inside the tvox_dev repo. Use a directory outside ${ROOT}, such as \${HOME}/frappe-bench."
 			;;
 	esac
 
@@ -665,8 +665,8 @@ main() {
 			die "SITE_NAME is not set. Export it or add it to .env (see .env.example)."
 		fi
 		local entered
-		read -r -p "Site name [tvox.localhost]: " entered
-		SITE_NAME="${entered:-tvox.localhost}"
+		read -r -p "Site name [tvox_dev.localhost]: " entered
+		SITE_NAME="${entered:-tvox_dev.localhost}"
 	fi
 	if [[ ! "${SITE_NAME}" =~ ^[A-Za-z0-9._-]+$ ]]; then
 		die "SITE_NAME may only contain letters, digits, dots, underscores, and hyphens"
@@ -679,7 +679,7 @@ main() {
 
 	log "Frappe ${FRAPPE_BRANCH} from ${FRAPPE_URL}"
 	log "ERPNext ${ERPNEXT_BRANCH} from ${ERPNEXT_URL}"
-	log "tvox ${TVOX_BRANCH} from ${TVOX_URL}"
+	log "tvox_dev ${TVOX_DEV_BRANCH} from ${TVOX_DEV_URL}"
 	log "Bench path ${BENCH_PATH}"
 	log "Site ${SITE_NAME}"
 
@@ -697,14 +697,14 @@ main() {
 	setup_backups
 	ensure_global_developer_mode
 	get_one_app erpnext "${ERPNEXT_URL}" "${ERPNEXT_BRANCH}" "erpnext/hooks.py"
-	get_one_app tvox "${TVOX_URL}" "${TVOX_BRANCH}" "tvox/hooks.py"
-	if [[ ! -f "${BENCH_PATH}/apps/tvox/tvox/hooks.py" ]]; then
-		die "tvox did not land in ${BENCH_PATH}/apps/tvox. bench get-app should rename the tvox-dev clone using pyproject.toml name=tvox."
+	get_one_app tvox_dev "${TVOX_DEV_URL}" "${TVOX_DEV_BRANCH}" "tvox_dev/hooks.py"
+	if [[ ! -f "${BENCH_PATH}/apps/tvox_dev/tvox_dev/hooks.py" ]]; then
+		die "tvox_dev did not land in ${BENCH_PATH}/apps/tvox_dev (expected tvox_dev/hooks.py from pyproject.toml name=tvox_dev)."
 	fi
 	start_bench_redis
 	create_site_if_needed
 	install_site_app erpnext
-	install_site_app tvox
+	install_site_app tvox_dev
 	enable_developer_mode
 	build_assets_if_needed
 
@@ -713,7 +713,7 @@ main() {
 Bench is ready.
   Path: ${BENCH_PATH}
   Site: ${SITE_NAME}
-  Apps: frappe (${FRAPPE_BRANCH}), erpnext (${ERPNEXT_BRANCH}), tvox (${TVOX_BRANCH})
+  Apps: frappe (${FRAPPE_BRANCH}), erpnext (${ERPNEXT_BRANCH}), tvox_dev (${TVOX_DEV_BRANCH})
 
 Start it:
   cd ${BENCH_PATH}
@@ -721,7 +721,7 @@ Start it:
 
 Then open http://127.0.0.1:8000
 From Windows, open http://localhost:8000
-Log in as Administrator with the password you supplied. It was not written into the tvox repo.
+Log in as Administrator with the password you supplied. It was not written into the tvox_dev repo.
 EOF
 }
 

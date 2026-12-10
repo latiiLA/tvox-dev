@@ -1,9 +1,9 @@
 [project]
-name = "tvox"
+name = "tvox_dev"
 authors = [
     { name = "latiiLA", email = "latiiLA@users.noreply.github.com"}
 ]
-description = "Customizations for the Tvox ERPNext site"
+description = "Customizations for the Tvox Dev ERPNext site"
 requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
