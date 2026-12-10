@@ -1,0 +1,11 @@
+.DS_Store
+*.pyc
+*.egg-info
+*.swp
+tags
+node_modules
+__pycache__
+
+# Local bench and secrets. The bench is created outside this repo by default.
+.env
+frappe-bench/
