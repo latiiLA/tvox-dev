@@ -4,11 +4,11 @@ authors = [
     { name = "latiiLA", email = "latiiLA@users.noreply.github.com"}
 ]
 description = "Customizations for the Tvox ERPNext site"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 readme = "README.md"
 dynamic = ["version"]
 dependencies = [
-    # "frappe~=15.0.0" # Installed and managed by bench.
+    # "frappe~=16.0.0" # Installed and managed by bench.
 ]
 
 [build-system]
@@ -20,12 +20,12 @@ build-backend = "flit_core.buildapi"
 # package_name = "~=1.1.0"
 
 # These apt dependencies will be installed from Ubuntu repositories when you host your app on Frappe Cloud
-[deploy.dependencies.apt]
-packages = []
+[tool.frappe-cloud]
+apt-dependencies = []
 
 [tool.ruff]
 line-length = 110
-target-version = "py311"
+target-version = "py314"
 
 [tool.ruff.lint]
 select = [
@@ -59,7 +59,7 @@ quote-style = "double"
 indent-style = "tab"
 docstring-code-format = true
 
-# Pinned to the same major version as apps.json (Frappe / ERPNext version-15).
+# Same major line as apps.json. The Frappe floor matches ERPNext version-16's pyproject.
 [tool.bench.frappe-dependencies]
-frappe = ">=15.0.0,<16.0.0"
-erpnext = ">=15.0.0,<16.0.0"
+frappe = ">=16.60.0,<17.0.0"
+erpnext = ">=16.0.0,<17.0.0"

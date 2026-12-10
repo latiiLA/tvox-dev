@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Create a development Frappe bench with Frappe, ERPNext, and tvox.
-# Versions are read from apps.json (version-15 unless that file changes).
+# Versions are read from apps.json (version-16).
 # Passwords and the site name come from the environment or a prompt, never from this file.
+# Prerequisite versions follow https://docs.frappe.io/framework/user/en/installation
+# for Frappe v16: Python 3.14, Node.js 24, MariaDB 11.8, Redis 6+, Yarn 1.22+, pip 25.3+, uv.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -62,18 +64,36 @@ reject_newlines() {
 }
 
 python_version_ok() {
-	"$1" -c 'import sys; raise SystemExit(0 if (3, 11) <= sys.version_info[:2] < (3, 15) else 1)'
+	# Frappe version-16 pyproject: requires-python >=3.14,<3.15
+	"$1" -c 'import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 14) else 1)'
 }
 
 pick_python() {
-	local candidate
-	for candidate in python3.12 python3.11 python3.13 python3.14 python3; do
+	local candidate found
+	for candidate in python3.14 python3; do
 		if command -v "${candidate}" >/dev/null 2>&1 && python_version_ok "${candidate}"; then
 			command -v "${candidate}"
 			return 0
 		fi
 	done
+	if command -v uv >/dev/null 2>&1; then
+		found="$(uv python find 3.14 2>/dev/null || true)"
+		if [[ -n "${found}" && -x "${found}" ]] && python_version_ok "${found}"; then
+			printf '%s\n' "${found}"
+			return 0
+		fi
+	fi
 	return 1
+}
+
+version_at_least() {
+	python3 -c 'import sys
+def t(v):
+    p = [int(x) for x in v.split(".") if x.isdigit()]
+    while len(p) < 3:
+        p.append(0)
+    return tuple(p[:3])
+raise SystemExit(0 if t(sys.argv[1]) >= t(sys.argv[2]) else 1)' "$1" "$2"
 }
 
 load_app_pins() {
@@ -151,12 +171,8 @@ ensure_packages() {
 		python3-wheel
 		libffi-dev
 		libssl-dev
-		libmariadb-dev
-		mariadb-server
-		mariadb-client
 		redis-server
 		redis-tools
-		pipx
 		cron
 		xvfb
 		libfontconfig1
@@ -191,42 +207,106 @@ ensure_packages() {
 	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}"
 }
 
-ensure_wkhtmltopdf() {
-	if command -v wkhtmltopdf >/dev/null 2>&1; then
-		log "wkhtmltopdf present: $(wkhtmltopdf --version 2>&1 | head -n 1)"
+ensure_python_314() {
+	local py
+	if py="$(pick_python)"; then
+		PYTHON="${py}"
+		log "Python $("${PYTHON}" --version) (${PYTHON})"
+		return
+	fi
+	log "Installing CPython 3.14 with uv (Frappe version-16 requires 3.14.x)"
+	uv python install 3.14
+	if ! py="$(pick_python)"; then
+		die "uv did not provide a Python 3.14 interpreter"
+	fi
+	PYTHON="${py}"
+	log "Python $("${PYTHON}" --version) (${PYTHON})"
+}
+
+ensure_node_24() {
+	export PATH="${HOME}/.local/bin:${PATH}"
+	if [[ -s "${HOME}/.nvm/nvm.sh" ]]; then
+		# shellcheck disable=SC1091
+		source "${HOME}/.nvm/nvm.sh"
+	fi
+	local node_major="" yarn_ver="" node_bin=""
+	if command -v node >/dev/null 2>&1; then
+		node_major="$(node -p "process.versions.node.split('.')[0]")"
+	fi
+	if [[ "${node_major}" != "24" ]]; then
+		if ! type nvm >/dev/null 2>&1; then
+			die "Node.js 24 is required. Install nvm, then: nvm install 24 && npm install -g yarn@1"
+		fi
+		log "Installing Node.js 24"
+		nvm install 24
+		nvm alias default 24
+		nvm use 24
+		hash -r || true
+	fi
+	if type nvm >/dev/null 2>&1; then
+		node_bin="$(nvm which 24 2>/dev/null || true)"
+		if [[ -n "${node_bin}" && -x "${node_bin}" ]]; then
+			export PATH="$(dirname "${node_bin}"):${PATH}"
+			hash -r || true
+		fi
+	fi
+	node_major="$(node -p "process.versions.node.split('.')[0]")"
+	[[ "${node_major}" == "24" ]] || die "Node.js $(node -v) is on PATH. Frappe version-16 needs Node.js 24."
+	if ! command -v yarn >/dev/null 2>&1 || ! version_at_least "$(yarn --version)" "1.22" || [[ "$(yarn --version)" != 1.* ]]; then
+		log "Installing classic Yarn 1.22 or newer"
+		npm install -g yarn@1
+		hash -r || true
+	fi
+	yarn_ver="$(yarn --version)"
+	if [[ "${yarn_ver}" != 1.* ]] || ! version_at_least "${yarn_ver}" "1.22"; then
+		die "Yarn ${yarn_ver} is not classic Yarn 1.22 or newer. Install it with: npm install -g yarn@1"
+	fi
+	log "Node $(node -v), Yarn ${yarn_ver}"
+}
+
+mariadb_server_version() {
+	local raw=""
+	if command -v mariadbd >/dev/null 2>&1; then
+		raw="$(mariadbd --version 2>/dev/null || true)"
+	elif command -v mysqld >/dev/null 2>&1; then
+		raw="$(mysqld --version 2>/dev/null || true)"
+	fi
+	python3 -c 'import re,sys; m=re.search(r"(\d+\.\d+\.\d+)", sys.argv[1]); print(m.group(1) if m else "")' "${raw}"
+}
+
+stop_mariadb() {
+	if sudo mysqladmin --silent ping >/dev/null 2>&1; then
+		sudo mysqladmin shutdown >/dev/null 2>&1 || sudo killall mysqld mariadbd >/dev/null 2>&1 || true
+		local _i
+		for _i in $(seq 1 30); do
+			if ! sudo mysqladmin --silent ping >/dev/null 2>&1; then
+				return
+			fi
+			sleep 1
+		done
+		die "MariaDB did not stop"
+	fi
+}
+
+ensure_mariadb_118() {
+	local ver
+	ver="$(mariadb_server_version)"
+	if [[ -n "${ver}" ]] && version_at_least "${ver}" "11.8"; then
+		log "MariaDB ${ver}"
 		return
 	fi
 	require_sudo
-	local deb="/tmp/wkhtmltox_0.12.6.1-3.jammy_amd64.deb"
-	local url="https://github.com/wkhtmltopdf/packaging/releases/download/0.12.6.1-3/wkhtmltox_0.12.6.1-3.jammy_amd64.deb"
-	log "Installing wkhtmltopdf 0.12.6 (patched Qt)"
-	if [[ ! -s "${deb}" ]]; then
-		curl -fsSL -o "${deb}" "${url}"
+	log "MariaDB ${ver:-is not installed}. Frappe version-16 needs MariaDB 11.8. Ubuntu 24.04 ships 10.11, so this adds the MariaDB 11.8 repository."
+	stop_mariadb
+	curl -fsSL https://r.mariadb.com/downloads/mariadb_repo_setup | sudo bash -s -- --mariadb-server-version="mariadb-11.8"
+	sudo DEBIAN_FRONTEND=noninteractive apt-get update
+	sudo DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server mariadb-client libmariadb-dev
+	start_mariadb
+	ver="$(mariadb_server_version)"
+	if [[ -z "${ver}" ]] || ! version_at_least "${ver}" "11.8"; then
+		die "MariaDB ${ver:-unknown} is still older than 11.8"
 	fi
-	if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${deb}"; then
-		log "Patched wkhtmltopdf package did not install; falling back to the distro package"
-		sudo DEBIAN_FRONTEND=noninteractive apt-get install -y wkhtmltopdf
-	fi
-	command -v wkhtmltopdf >/dev/null 2>&1 || die "wkhtmltopdf is still not on PATH"
-	log "wkhtmltopdf present: $(wkhtmltopdf --version 2>&1 | head -n 1)"
-}
-
-check_node_and_yarn() {
-	command -v node >/dev/null 2>&1 || die "Node.js is not installed. Install Node 18 or newer (20 is a good match for Frappe version-15). See the README."
-	command -v yarn >/dev/null 2>&1 || die "Yarn is not installed. Install classic Yarn 1.x with: npm install -g yarn@1"
-	local node_major yarn_ver
-	node_major="$(node -p "process.versions.node.split('.')[0]")"
-	if [[ "${node_major}" -lt 18 ]]; then
-		die "Node.js $(node -v) is too old. Frappe version-15 needs Node 18 or newer."
-	fi
-	if [[ "${node_major}" -ge 24 ]]; then
-		printf 'warning: Node.js %s is the version-16 line. This bench is version-15; Node 18 or 20 is the safer choice if bench build fails.\n' "$(node -v)" >&2
-	fi
-	yarn_ver="$(yarn --version)"
-	if [[ "${yarn_ver}" != 1.* ]]; then
-		die "Yarn ${yarn_ver} is not classic Yarn 1.x. Install it with: npm install -g yarn@1"
-	fi
-	log "Node $(node -v), Yarn ${yarn_ver}"
+	log "MariaDB ${ver}"
 }
 
 start_mariadb() {
@@ -387,12 +467,11 @@ ensure_bench_cli() {
 		log "bench $(bench --version 2>/dev/null || true)"
 		return
 	fi
-	log "Installing frappe-bench with pipx"
-	pipx install frappe-bench
-	pipx ensurepath >/dev/null 2>&1 || true
+	log "Installing frappe-bench with uv"
+	uv tool install frappe-bench
 	hash -r || true
 	export PATH="${HOME}/.local/bin:${PATH}"
-	command -v bench >/dev/null 2>&1 || die "bench is not on PATH after pipx install. Add ${HOME}/.local/bin to PATH."
+	command -v bench >/dev/null 2>&1 || die "bench is not on PATH after uv tool install. Add ${HOME}/.local/bin to PATH."
 	log "bench $(bench --version)"
 }
 
@@ -405,6 +484,11 @@ bench_has_flag() {
 
 init_bench() {
 	if [[ -d "${BENCH_PATH}/apps/frappe" && -f "${BENCH_PATH}/sites/common_site_config.json" ]]; then
+		local existing
+		existing="$(git -C "${BENCH_PATH}/apps/frappe" rev-parse --abbrev-ref HEAD)"
+		if [[ "${existing}" != "${FRAPPE_BRANCH}" ]]; then
+			die "Bench at ${BENCH_PATH} is Frappe ${existing}. apps.json asks for ${FRAPPE_BRANCH}. Set BENCH_PATH to a new directory."
+		fi
 		log "Bench already exists at ${BENCH_PATH}"
 		return
 	fi
@@ -416,7 +500,7 @@ init_bench() {
 		rm -rf "${BENCH_PATH}"
 	fi
 	local py skip=()
-	py="$(pick_python)" || die "Python 3.11, 3.12, 3.13, or 3.14 is required. Current version-15 rejects Python 3.10 and 3.15+."
+	py="$(pick_python)" || die "Python 3.14 is required (Frappe version-16: requires-python >=3.14,<3.15)."
 	log "Creating bench with ${py} and Frappe ${FRAPPE_BRANCH}"
 	if bench_has_flag init --skip-assets; then
 		skip+=(--skip-assets)
@@ -427,6 +511,14 @@ init_bench() {
 		--frappe-branch "${FRAPPE_BRANCH}" \
 		--frappe-path "${FRAPPE_URL}" \
 		"${BENCH_PATH}"
+}
+
+ensure_pip_version() {
+	local pipver
+	[[ -x "${BENCH_PATH}/env/bin/python" ]] || die "Bench virtualenv is missing at ${BENCH_PATH}/env"
+	pipver="$("${BENCH_PATH}/env/bin/python" -m pip --version | awk '{print $2}')"
+	version_at_least "${pipver}" "25.3" || die "bench pip is ${pipver}. Frappe version-16 needs pip 25.3 or newer."
+	log "pip ${pipver}"
 }
 
 setup_backups() {
@@ -590,17 +682,17 @@ main() {
 	log "Bench path ${BENCH_PATH}"
 	log "Site ${SITE_NAME}"
 
-	PYTHON="$(pick_python)" || die "Python 3.11, 3.12, 3.13, or 3.14 is required (current Frappe version-15: requires-python >=3.11,<3.15)."
-	log "Python $("${PYTHON}" --version) (${PYTHON})"
-	check_node_and_yarn
+	ensure_uv
+	ensure_python_314
+	ensure_node_24
 	ensure_packages
-	ensure_wkhtmltopdf
 	ensure_redis
+	ensure_mariadb_118
 	ensure_mariadb_config
 	ensure_mariadb_root_password
-	ensure_uv
 	ensure_bench_cli
 	init_bench
+	ensure_pip_version
 	setup_backups
 	ensure_global_developer_mode
 	get_one_app erpnext "${ERPNEXT_URL}" "${ERPNEXT_BRANCH}" "erpnext/hooks.py"

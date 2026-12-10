@@ -1,11 +1,11 @@
 [
   {
     "url": "https://github.com/frappe/frappe.git",
-    "branch": "version-15"
+    "branch": "version-16"
   },
   {
     "url": "https://github.com/frappe/erpnext.git",
-    "branch": "version-15"
+    "branch": "version-16"
   },
   {
     "url": "https://github.com/latiiLA/tvox-dev.git",
