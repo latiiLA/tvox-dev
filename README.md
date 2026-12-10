@@ -25,7 +25,7 @@ PDFs use Chromium. Bench downloads it on its own; `bench setup-chrome` downloads
 | ERPNext | https://github.com/frappe/erpnext.git | `version-16` |
 | tvox | https://github.com/latiiLA/tvox-dev.git | `main` |
 
-Those pins live in [`apps.json`](apps.json). `pyproject.toml` requires Python 3.14 and sets `tool.bench.frappe-dependencies` to Frappe `>=16.60.0,<17.0.0` (the floor ERPNext version-16 declares) and ERPNext `>=16.0.0,<17.0.0`. `tvox/hooks.py` sets `required_apps = ["erpnext"]`.
+Those pins live in [`apps.json`](apps.json). `pyproject.toml` requires Python 3.14 and sets `tool.bench.frappe-dependencies` to Frappe `>=16.0.0,<17.0.0` and ERPNext `>=16.0.0,<17.0.0`, so a bench on any version-16 release (including 16.33) can install tvox. `tvox/hooks.py` sets `required_apps = ["erpnext"]`.
 
 ## Layout
 
