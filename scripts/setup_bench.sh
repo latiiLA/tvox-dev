@@ -157,6 +157,7 @@ ensure_packages() {
 		redis-server
 		redis-tools
 		pipx
+		cron
 		xvfb
 		libfontconfig1
 		libxrender1
@@ -428,6 +429,18 @@ init_bench() {
 		"${BENCH_PATH}"
 }
 
+setup_backups() {
+	if ! command -v crontab >/dev/null 2>&1; then
+		log "crontab is not installed; skipping the backup schedule"
+		return
+	fi
+	log "Ensuring the bench backup cron job"
+	(
+		cd "${BENCH_PATH}"
+		bench setup backups
+	)
+}
+
 ensure_global_developer_mode() {
 	(
 		cd "${BENCH_PATH}"
@@ -588,6 +601,7 @@ main() {
 	ensure_uv
 	ensure_bench_cli
 	init_bench
+	setup_backups
 	ensure_global_developer_mode
 	get_one_app erpnext "${ERPNEXT_URL}" "${ERPNEXT_BRANCH}" "erpnext/hooks.py"
 	get_one_app tvox "${TVOX_URL}" "${TVOX_BRANCH}" "tvox/hooks.py"

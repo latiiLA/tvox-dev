@@ -46,7 +46,7 @@ sudo apt install -y \
   git curl ca-certificates wget build-essential pkg-config \
   python3-dev python3-pip python3-setuptools python3-venv python3-wheel \
   libffi-dev libssl-dev libmariadb-dev mariadb-server mariadb-client \
-  redis-server redis-tools pipx xvfb libfontconfig1 libxrender1 libxext6 \
+  redis-server redis-tools pipx cron xvfb libfontconfig1 libxrender1 libxext6 \
   xfonts-75dpi xfonts-base fonts-liberation libcairo2 libcairo2-dev \
   libpango-1.0-0 libpango1.0-dev libgdk-pixbuf-2.0-0 libgdk-pixbuf-2.0-dev \
   shared-mime-info libjpeg-dev zlib1g-dev
