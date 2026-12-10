@@ -366,7 +366,22 @@ ensure_redis() {
 	die "Redis did not start"
 }
 
+ensure_uv() {
+	export PATH="${HOME}/.local/bin:${PATH}"
+	if command -v uv >/dev/null 2>&1; then
+		log "uv $(uv --version)"
+		return
+	fi
+	log "Installing uv (bench uses it to create the virtualenv)"
+	curl -LsSf https://astral.sh/uv/install.sh | sh
+	export PATH="${HOME}/.local/bin:${PATH}"
+	hash -r || true
+	command -v uv >/dev/null 2>&1 || die "uv is not on PATH after install. Add ${HOME}/.local/bin to PATH."
+	log "uv $(uv --version)"
+}
+
 ensure_bench_cli() {
+	export PATH="${HOME}/.local/bin:${PATH}"
 	if command -v bench >/dev/null 2>&1; then
 		log "bench $(bench --version 2>/dev/null || true)"
 		return
@@ -393,7 +408,11 @@ init_bench() {
 		return
 	fi
 	if [[ -e "${BENCH_PATH}" ]]; then
-		die "${BENCH_PATH} exists but is not a complete bench. Remove it or set BENCH_PATH to a new directory."
+		if [[ -d "${BENCH_PATH}/sites" ]] && find "${BENCH_PATH}/sites" -mindepth 2 -name site_config.json -print -quit | grep -q .; then
+			die "${BENCH_PATH} exists but is not a complete bench, and it already contains a site. Remove it by hand or set BENCH_PATH to a new directory."
+		fi
+		log "Removing incomplete bench at ${BENCH_PATH}"
+		rm -rf "${BENCH_PATH}"
 	fi
 	local py skip=()
 	py="$(pick_python)" || die "Python 3.11, 3.12, 3.13, or 3.14 is required. Current version-15 rejects Python 3.10 and 3.15+."
@@ -566,6 +585,7 @@ main() {
 	ensure_redis
 	ensure_mariadb_config
 	ensure_mariadb_root_password
+	ensure_uv
 	ensure_bench_cli
 	init_bench
 	ensure_global_developer_mode

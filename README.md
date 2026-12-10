@@ -72,12 +72,15 @@ sudo apt install -y ./wkhtmltox_0.12.6.1-3.jammy_amd64.deb
 wkhtmltopdf --version
 ```
 
-Install bench and clone this repo:
+Install bench and [uv](https://docs.astral.sh/uv/). Current bench releases create the virtualenv with `uv`.
 
 ```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
 pipx install frappe-bench
 pipx ensurepath
 # close and reopen the terminal, or: source ~/.bashrc
+export PATH="$HOME/.local/bin:$PATH"
+uv --version
 bench --version
 
 git clone https://github.com/latiiLA/tvox-dev.git
@@ -226,6 +229,7 @@ redis-cli -p 11000 ping
 - `yarn --version` must start with `1.`. If you have Yarn Berry, run `npm install -g yarn@1`.
 - A blank desk with 404s for `/assets/...` means the build did not finish: `cd ~/frappe-bench && bench build && bench --site tvox.localhost clear-cache`.
 - `bench: command not found` means `~/.local/bin` is missing from `PATH`. Open a new terminal after `pipx ensurepath`, or `export PATH="$HOME/.local/bin:$PATH"`.
+- `No such file or directory: 'uv'` during `bench init` means the uv binary is missing. Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh` and re-run. The script does this itself. If init stopped halfway, delete the incomplete directory (`rm -rf ~/frappe-bench`) when it has no `sites/*/site_config.json`, then run the script again.
 
 ### Port 8000 from Windows
 
