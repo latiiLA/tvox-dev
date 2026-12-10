@@ -604,8 +604,9 @@ create_site_if_needed() {
 		else
 			die "This bench has no MariaDB root password option on new-site"
 		fi
-		# Do not install erpnext here. install-app below is easier to re-run.
-		bench new-site "${SITE_NAME}" "${args[@]}"
+		# A TTY makes MariaDB setup ask for the super user even when the password
+		# flag is set. /dev/null keeps new-site non-interactive.
+		bench new-site "${SITE_NAME}" "${args[@]}" < /dev/null
 		bench use "${SITE_NAME}"
 	)
 }
