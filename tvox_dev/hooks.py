@@ -1,7 +1,7 @@
-app_name = "tvox"
-app_title = "Tvox"
+app_name = "tvox_dev"
+app_title = "Tvox Dev"
 app_publisher = "latiiLA"
-app_description = "Customizations for the Tvox ERPNext site"
+app_description = "Customizations for the Tvox Dev ERPNext site"
 app_email = "latiiLA@users.noreply.github.com"
 app_license = "mit"
 
@@ -13,11 +13,11 @@ required_apps = ["erpnext"]
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
 # 	{
-# 		"name": "tvox",
-# 		"logo": "/assets/tvox/logo.png",
-# 		"title": "Tvox",
-# 		"route": "/tvox",
-# 		"has_permission": "tvox.api.permission.has_app_permission"
+# 		"name": "tvox_dev",
+# 		"logo": "/assets/tvox_dev/logo.png",
+# 		"title": "Tvox Dev",
+# 		"route": "/tvox_dev",
+# 		"has_permission": "tvox_dev.api.permission.has_app_permission"
 # 	}
 # ]
 
@@ -25,15 +25,15 @@ required_apps = ["erpnext"]
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/tvox/css/tvox.css"
-# app_include_js = "/assets/tvox/js/tvox.js"
+# app_include_css = "/assets/tvox_dev/css/tvox_dev.css"
+# app_include_js = "/assets/tvox_dev/js/tvox_dev.js"
 
 # include js, css files in header of web template
-# web_include_css = "/assets/tvox/css/tvox.css"
-# web_include_js = "/assets/tvox/js/tvox.js"
+# web_include_css = "/assets/tvox_dev/css/tvox_dev.css"
+# web_include_js = "/assets/tvox_dev/js/tvox_dev.js"
 
 # include custom scss in every website theme (without file extension ".scss")
-# website_theme_scss = "tvox/public/scss/website"
+# website_theme_scss = "tvox_dev/public/scss/website"
 
 # include js, css files in header of web form
 # webform_include_js = {"doctype": "public/js/doctype.js"}
@@ -51,7 +51,7 @@ required_apps = ["erpnext"]
 # Svg Icons
 # ------------------
 # include app icons in desk
-# app_include_icons = "tvox/public/icons.svg"
+# app_include_icons = "tvox_dev/public/icons.svg"
 
 # Home Pages
 # ----------
@@ -75,60 +75,60 @@ required_apps = ["erpnext"]
 
 # add methods and filters to jinja environment
 # jinja = {
-# 	"methods": "tvox.utils.jinja_methods",
-# 	"filters": "tvox.utils.jinja_filters"
+# 	"methods": "tvox_dev.utils.jinja_methods",
+# 	"filters": "tvox_dev.utils.jinja_filters"
 # }
 
 # Installation
 # ------------
 
-# before_install = "tvox.install.before_install"
-# after_install = "tvox.install.after_install"
+# before_install = "tvox_dev.install.before_install"
+# after_install = "tvox_dev.install.after_install"
 
 # Uninstallation
 # ------------
 
-# before_uninstall = "tvox.uninstall.before_uninstall"
-# after_uninstall = "tvox.uninstall.after_uninstall"
+# before_uninstall = "tvox_dev.uninstall.before_uninstall"
+# after_uninstall = "tvox_dev.uninstall.after_uninstall"
 
 # Integration Setup
 # ------------------
 # To set up dependencies/integrations with other apps
 # Name of the app being installed is passed as an argument
 
-# before_app_install = "tvox.utils.before_app_install"
-# after_app_install = "tvox.utils.after_app_install"
+# before_app_install = "tvox_dev.utils.before_app_install"
+# after_app_install = "tvox_dev.utils.after_app_install"
 
 # Integration Cleanup
 # -------------------
 # To clean up dependencies/integrations with other apps
 # Name of the app being uninstalled is passed as an argument
 
-# before_app_uninstall = "tvox.utils.before_app_uninstall"
-# after_app_uninstall = "tvox.utils.after_app_uninstall"
+# before_app_uninstall = "tvox_dev.utils.before_app_uninstall"
+# after_app_uninstall = "tvox_dev.utils.after_app_uninstall"
 
 # Build
 # ------------------
 # To hook into the build process
 
-# after_build = "tvox.build.after_build"
+# after_build = "tvox_dev.build.after_build"
 
 # To hook into the build process of other apps
 # The list of apps being built is passed as an argument
 
-# after_app_build = "tvox.build.after_app_build"
+# after_app_build = "tvox_dev.build.after_app_build"
 
 # Desk Notifications
 # ------------------
 # See frappe.core.notifications.get_notification_config
 
-# notification_config = "tvox.notifications.get_notification_config"
+# notification_config = "tvox_dev.notifications.get_notification_config"
 
 # Awesome Bar
 # -----------
 # Extra search results: list of dicts with label, description, route, index.
 # route: ["List", "ToDo"], "/desk/docs/some/page", or "https://example.com"
-# awesomebar_search = ["tvox.search.awesomebar_results"]
+# awesomebar_search = ["tvox_dev.search.awesomebar_results"]
 
 # Permissions
 # -----------
@@ -167,39 +167,39 @@ required_apps = ["erpnext"]
 
 # scheduler_events = {
 # 	"all": [
-# 		"tvox.tasks.all"
+# 		"tvox_dev.tasks.all"
 # 	],
 # 	"daily": [
-# 		"tvox.tasks.daily"
+# 		"tvox_dev.tasks.daily"
 # 	],
 # 	"hourly": [
-# 		"tvox.tasks.hourly"
+# 		"tvox_dev.tasks.hourly"
 # 	],
 # 	"weekly": [
-# 		"tvox.tasks.weekly"
+# 		"tvox_dev.tasks.weekly"
 # 	],
 # 	"monthly": [
-# 		"tvox.tasks.monthly"
+# 		"tvox_dev.tasks.monthly"
 # 	],
 # }
 
 # Testing
 # -------
 
-# before_tests = "tvox.install.before_tests"
+# before_tests = "tvox_dev.install.before_tests"
 
 # Overriding Methods
 # ------------------------------
 #
 # override_whitelisted_methods = {
-# 	"frappe.desk.doctype.event.event.get_events": "tvox.event.get_events"
+# 	"frappe.desk.doctype.event.event.get_events": "tvox_dev.event.get_events"
 # }
 #
 # each overriding function accepts a `data` argument;
 # generated from the base implementation of the doctype dashboard,
 # along with any modifications made in other Frappe apps
 # override_doctype_dashboards = {
-# 	"Task": "tvox.task.get_dashboard_data"
+# 	"Task": "tvox_dev.task.get_dashboard_data"
 # }
 
 # exempt linked doctypes from being automatically cancelled
@@ -213,13 +213,13 @@ required_apps = ["erpnext"]
 
 # Request Events
 # ----------------
-# before_request = ["tvox.utils.before_request"]
-# after_request = ["tvox.utils.after_request"]
+# before_request = ["tvox_dev.utils.before_request"]
+# after_request = ["tvox_dev.utils.after_request"]
 
 # Job Events
 # ----------
-# before_job = ["tvox.utils.before_job"]
-# after_job = ["tvox.utils.after_job"]
+# before_job = ["tvox_dev.utils.before_job"]
+# after_job = ["tvox_dev.utils.after_job"]
 
 # User Data Protection
 # --------------------
@@ -249,7 +249,7 @@ required_apps = ["erpnext"]
 # --------------------------------
 
 # auth_hooks = [
-# 	"tvox.auth.validate"
+# 	"tvox_dev.auth.validate"
 # ]
 
 # Automatically update python controller files with type annotations for this app.
